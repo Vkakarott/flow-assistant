@@ -253,6 +253,8 @@ function App() {
           bloqueadas={resumo.bloqueadas}
           pendentesDisponiveis={pendentesDisponiveis}
           total={disciplinas.length}
+          disciplinas={disciplinas}
+          state={state}
           onChangeOffset={(value) =>
             dispatch({
               type: "SET_PERIODO_OFFSET",

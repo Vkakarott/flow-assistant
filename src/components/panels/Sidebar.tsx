@@ -1,5 +1,8 @@
+import type { AcademicState } from "../../core/state";
+import type { Disciplina } from "../../core/types";
 import { PeriodoControl } from "./PeriodoControl";
 import { AuthCard } from "./AuthCard";
+import { CourseSimulationPanel } from "./CourseSimulationPanel";
 import { useState } from "react";
 
 interface SidebarProps {
@@ -17,6 +20,8 @@ interface SidebarProps {
     pendentesDisponiveis: string[];
     total: number;
     onChangeOffset: (value: number) => void;
+    disciplinas: Disciplina[];
+    state: AcademicState;
 }
 
 export function Sidebar({
@@ -33,7 +38,9 @@ export function Sidebar({
     bloqueadas,
     pendentesDisponiveis,
     total,
-    onChangeOffset
+    onChangeOffset,
+    disciplinas,
+    state
 }: SidebarProps) {
     const [isHelpOpen, setIsHelpOpen] = useState(false);
     const panelClass = "rounded-lg border border-white/10 bg-black/35 p-3";
@@ -73,6 +80,12 @@ export function Sidebar({
                 periodo={periodo}
                 offset={offset}
                 onChange={onChangeOffset}
+            />
+
+            <CourseSimulationPanel
+                disciplinas={disciplinas}
+                state={state}
+                periodoAtual={periodo}
             />
 
             <div className={`${panelClass} space-y-2`}>

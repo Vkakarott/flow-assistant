@@ -25,6 +25,7 @@ import type { Disciplina } from "./core/types";
 
 interface FlowCatalogResponse {
   systemFlowCodes: string[];
+  systemFlowLabels: Record<string, string>;
   userFlowCodes: string[];
 }
 
@@ -45,6 +46,7 @@ function App() {
   const { data: session, status } = useSession();
   const [disciplinas, setDisciplinas] = useState<Disciplina[]>([]);
   const [availableFlowCodes, setAvailableFlowCodes] = useState<string[]>([]);
+  const [flowLabels, setFlowLabels] = useState<Record<string, string>>({});
   const [selectedFlowCode, setSelectedFlowCode] = useState<string | null>(null);
   const [isLoadingCatalog, setIsLoadingCatalog] = useState(true);
   const [isLoadingDisciplinas, setIsLoadingDisciplinas] = useState(false);
@@ -67,6 +69,7 @@ function App() {
       setIsLoadingCatalog(true);
 
       let systemFlowCodes: string[] = [];
+      let systemFlowLabels: Record<string, string> = {};
       let userFlowCodes: string[] = [];
 
       try {
@@ -74,6 +77,7 @@ function App() {
         if (response.ok) {
           const data = (await response.json()) as FlowCatalogResponse;
           systemFlowCodes = data.systemFlowCodes ?? [];
+          systemFlowLabels = data.systemFlowLabels ?? {};
           userFlowCodes = data.userFlowCodes ?? [];
         }
       } catch {
@@ -86,6 +90,7 @@ function App() {
       ]);
 
       setAvailableFlowCodes(catalogFlowCodes);
+      setFlowLabels(systemFlowLabels);
 
       const rememberedFlow = loadSelectedFlow(accountScope);
       const selected = rememberedFlow && catalogFlowCodes.includes(rememberedFlow)
@@ -203,8 +208,8 @@ function App() {
   }, [state, disciplinas]);
 
   const flowOptions = useMemo(
-    () => availableFlowCodes.map((code) => ({ code, label: formatFlowLabel(code) })),
-    [availableFlowCodes]
+    () => availableFlowCodes.map((code) => ({ code, label: flowLabels[code] ?? formatFlowLabel(code) })),
+    [availableFlowCodes, flowLabels]
   );
 
   const pendentesDisponiveis = useMemo(

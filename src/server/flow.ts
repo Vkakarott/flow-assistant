@@ -8,7 +8,7 @@ export async function getFlowItems(flowCode: string): Promise<Disciplina[]> {
 
   try {
     const data = await prisma.flowItem.findMany({
-      where: { flowCode },
+      where: { flowCode, active: true },
       orderBy: [{ periodoIdeal: "asc" }, { id: "asc" }]
     });
 
@@ -37,6 +37,7 @@ export async function getSystemFlowCodes(): Promise<string[]> {
 
   try {
     const rows = await prisma.flowItem.findMany({
+      where: { active: true },
       select: { flowCode: true },
       distinct: ["flowCode"],
       orderBy: { flowCode: "asc" }
@@ -45,6 +46,19 @@ export async function getSystemFlowCodes(): Promise<string[]> {
     return rows.map((row) => row.flowCode).sort((a, b) => a.localeCompare(b));
   } catch {
     return [];
+  }
+}
+
+export async function getSystemFlowLabels(): Promise<Record<string, string>> {
+  if (!process.env.DATABASE_URL) return {};
+
+  try {
+    const rows = await prisma.flowCatalog.findMany({
+      select: { flowCode: true, displayName: true }
+    });
+    return Object.fromEntries(rows.map((row) => [row.flowCode, row.displayName]));
+  } catch {
+    return {};
   }
 }
 

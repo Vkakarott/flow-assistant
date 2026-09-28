@@ -4,13 +4,31 @@
 
 Substituir o JSON mantido manualmente como fonte das matrizes por uma integração que importe matrizes públicas do SIGAA. O fluxo deve aceitar diferentes cursos e versões de matriz, normalizar os dados para o modelo usado pelo planejador e montar pré-requisitos a partir dos detalhes públicos dos componentes quando disponíveis.
 
-## Estado atual
+## Arquitetura anterior
 
 - `scripts/seed-flow.mjs` lê um JSON local e grava itens em `FlowItem`.
 - `/nova-matriz` permite enviar manualmente um JSON autenticado para `POST /api/flows`.
 - `FlowItem` identifica disciplinas por `flowCode` e `id: Int`; pré-requisitos são armazenados como IDs numéricos.
 - O progresso do usuário e o estado local também guardam IDs numéricos.
 - As rotas públicas observadas do SIGAA separam a lista de matrizes, a página detalhada da matriz e a consulta de componentes.
+
+## Contrato SIGAA/UFG confirmado
+
+- A lista pública de cursos traz o ID externo do curso e permite chegar à página das matrizes.
+- A página da matriz contém os períodos, os códigos, nomes, cargas, naturezas e IDs internos dos componentes nos botões JSF de detalhe.
+- O detalhe do componente inclui uma tabela de expressões específicas por currículo. Por exemplo, `INF0447` na matriz `CICOMP-BI-4` lista `INF0446` como pré-requisito nessa tabela, embora a seção genérica de pré-requisitos esteja vazia.
+- A coleta pública usa páginas HTML em ISO-8859-1 e postbacks JSF. O primeiro conector implementado cobre a UFG; outras instâncias ainda precisam ser registradas e verificadas.
+
+## Estado da migração
+
+- A interface JSON foi substituída por seleção de curso/matriz e prévia pública do SIGAA/UFG.
+- `FlowCatalog` guarda instituição, curso, versão, URL de origem, checksum e data de coleta.
+- `FlowItem` guarda o código SIGAA e os requisitos externos. IDs numéricos locais são mantidos estáveis pelo código SIGAA ao reimportar a mesma versão.
+- Os scripts de seed por JSON e o `POST /api/flows` foram removidos.
+- Progresso antigo continua guardado no fluxo antigo. A correspondência e migração automática desse progresso para as novas matrizes ainda precisa de um mapa validado.
+- Expressões com vários códigos são preservadas e avisadas na prévia; arestas só são criadas automaticamente quando a relação é inequívoca.
+- A importação transacional bloqueia snapshots com itens ilegíveis, sem link de detalhe ou com falha ao consultar requisitos. Avisos de relações externas ou ambíguas permanecem revisáveis.
+- A entrega atual cobre catálogo e matrizes públicas de graduação da UFG; a arquitetura de conectores para outras instâncias SIGAA, histórico de revisões e migração assistida do progresso legado permanecem como próximas etapas.
 
 ## Decisões de produto e arquitetura
 
@@ -19,7 +37,7 @@ Substituir o JSON mantido manualmente como fonte das matrizes por uma integraç�
 3. **Conectores por instância SIGAA.** Cada instância define sua URL-base e particularidades de rotas/formulários; a primeira implementação atende UFG e deixa essa fronteira extensível.
 4. **Dados externos mantêm seus códigos.** Usar o código SIGAA do componente como chave estável (`INF0446`), sem depender de IDs sequenciais locais.
 5. **Importar, validar e só então publicar.** Uma resposta HTML parcial, uma mudança de layout ou um pré-requisito não resolvido não pode apagar a última matriz válida.
-6. **Separar matriz de oferta.** Matriz representa disciplinas e período recomendado; turmas ofertadas por ano/semestre são uma futura fonte/dominio de dados.
+6. **Separar matriz de oferta.** Matriz representa disciplinas e período recomendado; turmas ofertadas por ano/semestre são uma futura fonte/domínio de dados.
 
 ## Modelo de dados alvo
 

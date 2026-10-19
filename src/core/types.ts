@@ -6,4 +6,5 @@ export interface Disciplina {
     cargaHoraria: number;
     creditos: number;
     tipo: "obrigatoria" | "optativa";
+    optionalSlot?: { chosenId: number | null };
 }

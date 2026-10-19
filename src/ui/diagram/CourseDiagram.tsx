@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
     buildLayout,
     CARD_HEIGHT,
@@ -43,42 +42,21 @@ export function CourseDiagram({
     dispatch,
     disciplinas
 }: CourseDiagramProps) {
-    const [mobileScale, setMobileScale] = useState(1);
     const nodes = buildLayout(disciplinas);
     const connections = buildConnections(nodes);
     const { width, height } = getDiagramSize(nodes);
-    const canvasWidth = Math.max(width, 800);
-    const canvasHeight = Math.max(height, 600);
+    const canvasWidth = Math.max(width, 1);
+    const canvasHeight = Math.max(height, 1);
     const maxPeriodo = nodes.length
         ? Math.max(...nodes.map(node => node.periodoIdeal))
         : 0;
 
-    useEffect(() => {
-        const onResize = () => {
-            setMobileScale(window.innerWidth < 768 ? 0.72 : 1);
-        };
-
-        onResize();
-        window.addEventListener("resize", onResize);
-        return () => window.removeEventListener("resize", onResize);
-    }, []);
-
     return (
         <div className="h-full w-full overflow-auto bg-[#09090b]">
-            <div
-                style={{
-                    width: `${canvasWidth * mobileScale}px`,
-                    height: `${canvasHeight * mobileScale}px`
-                }}
-            >
             <svg
                 width={canvasWidth}
                 height={canvasHeight}
                 viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
-                style={{
-                    transform: `scale(${mobileScale})`,
-                    transformOrigin: "top left"
-                }}
             >
                 <defs>
                     <linearGradient id="bgGradient" x1="0" y1="0" x2="1" y2="1">
@@ -116,11 +94,12 @@ export function CourseDiagram({
                                 fill={isEven ? "rgba(28, 28, 31, 0.48)" : "rgba(18, 18, 20, 0.25)"}
                             />
                             <text
-                                x={24}
+                                x={OFFSET_X - 28}
                                 y={y + rowHeight / 2 + 5}
                                 fill="#94a3b8"
-                                fontSize={16}
+                                fontSize={14}
                                 fontWeight={600}
+                                textAnchor="end"
                             >
                                 {`${index + 1}`}
                             </text>
@@ -129,9 +108,9 @@ export function CourseDiagram({
                 })}
 
                 <line
-                    x1={OFFSET_X - 22}
+                    x1={OFFSET_X - 10}
                     y1={OFFSET_Y - 12}
-                    x2={OFFSET_X - 22}
+                    x2={OFFSET_X - 10}
                     y2={canvasHeight - OFFSET_Y + 8}
                     stroke="#334155"
                     strokeWidth={1.2}
@@ -159,7 +138,6 @@ export function CourseDiagram({
                     );
                 })}
             </svg>
-            </div>
         </div>
     );
 }

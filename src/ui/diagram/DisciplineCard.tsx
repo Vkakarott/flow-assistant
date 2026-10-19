@@ -5,6 +5,7 @@ import { CARD_HEIGHT, CARD_WIDTH } from "../../core/diagram/layout";
 interface Props {
     node: PositionedDisciplina;
     status: DisciplinaStatus;
+    label?: string;
     onClick: () => void;
 }
 
@@ -63,14 +64,17 @@ function wrapText(text: string, maxCharsPerLine: number): string[] {
     return lines;
 }
 
-export function DisciplineCard({ node, status, onClick }: Props) {
+export function DisciplineCard({ node, status, label, onClick }: Props) {
     const style = getStyle(status);
     const lines = wrapText(node.nome, 18);
+    const isSlot = node.optionalSlot !== undefined;
+    const isEmptySlot = isSlot && node.optionalSlot?.chosenId === null;
+    const showCaption = isSlot && !isEmptySlot && label !== undefined;
 
     const lineHeight = 14;
     const totalTextHeight = lines.length * lineHeight;
     const startY = node.y + CARD_HEIGHT / 2 - totalTextHeight / 2 + lineHeight - 2;
-    const clickable = status !== "bloqueada";
+    const clickable = isSlot || status !== "bloqueada";
     return (
         <g
             cursor={clickable ? "pointer" : "not-allowed"}
@@ -87,6 +91,7 @@ export function DisciplineCard({ node, status, onClick }: Props) {
                 fill={style.bg}
                 stroke={style.border}
                 strokeWidth={1.8}
+                strokeDasharray={isEmptySlot ? "6 4" : undefined}
             />
 
             <text
@@ -106,6 +111,19 @@ export function DisciplineCard({ node, status, onClick }: Props) {
                     </tspan>
                 ))}
             </text>
+
+            {showCaption && (
+                <text
+                    x={node.x + CARD_WIDTH / 2}
+                    y={node.y + CARD_HEIGHT - 8}
+                    textAnchor="middle"
+                    fontSize={9}
+                    fill={style.text}
+                    opacity={0.7}
+                >
+                    {label}
+                </text>
+            )}
         </g>
     );
 }

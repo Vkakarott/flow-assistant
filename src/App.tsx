@@ -20,7 +20,9 @@ import {
   saveAcademicState,
   saveSelectedFlow
 } from "./core/persistence";
+import { buildPlannerData, buildSlotLabels } from "./core/optional-slots";
 import { calcularStatus } from "./core/status";
+import { OptionalSlotDialog } from "./ui/diagram/OptionalSlotDialog";
 import type { Disciplina } from "./core/types";
 
 interface FlowCatalogResponse {
@@ -32,6 +34,7 @@ interface FlowCatalogResponse {
 interface DisciplinasResponse {
   flowCode: string;
   disciplinas: Disciplina[];
+  optionalSlots?: number | null;
 }
 
 function uniqueSorted(values: string[]): string[] {
@@ -42,9 +45,20 @@ function formatFlowLabel(flowCode: string): string {
   return flowCode.replace(/[-_]/g, " ").toUpperCase();
 }
 
+function collectTakenIds(disciplinas: Disciplina[], exceptSlotId: number): Set<number> {
+  const taken = new Set<number>();
+  for (const item of disciplinas) {
+    const chosenId = item.optionalSlot?.chosenId;
+    if (item.id !== exceptSlotId && chosenId != null) taken.add(chosenId);
+  }
+  return taken;
+}
+
 function App() {
   const { data: session, status } = useSession();
-  const [disciplinas, setDisciplinas] = useState<Disciplina[]>([]);
+  const [rawDisciplinas, setDisciplinas] = useState<Disciplina[]>([]);
+  const [optionalSlots, setOptionalSlots] = useState<number | null>(null);
+  const [openSlotId, setOpenSlotId] = useState<number | null>(null);
   const [availableFlowCodes, setAvailableFlowCodes] = useState<string[]>([]);
   const [flowLabels, setFlowLabels] = useState<Record<string, string>>({});
   const [selectedFlowCode, setSelectedFlowCode] = useState<string | null>(null);
@@ -61,6 +75,12 @@ function App() {
   );
 
   const periodoEfetivo = calcularPeriodoEfetivo(state);
+
+  const { disciplinas, catalog } = useMemo(
+    () => buildPlannerData(rawDisciplinas, optionalSlots, state.optativas ?? {}),
+    [rawDisciplinas, optionalSlots, state.optativas]
+  );
+  const openSlot = disciplinas.find((item) => item.id === openSlotId) ?? null;
 
   useEffect(() => {
     if (status === "loading") return;
@@ -107,6 +127,7 @@ function App() {
   useEffect(() => {
     if (!selectedFlowCode) {
       setDisciplinas([]);
+      setOptionalSlots(null);
       return;
     }
 
@@ -122,13 +143,16 @@ function App() {
 
         if (!response.ok) {
           setDisciplinas([]);
+          setOptionalSlots(null);
           return;
         }
 
         const data = (await response.json()) as DisciplinasResponse;
         setDisciplinas(data.disciplinas ?? []);
+        setOptionalSlots(data.optionalSlots ?? null);
       } catch {
         setDisciplinas([]);
+        setOptionalSlots(null);
       } finally {
         setIsLoadingDisciplinas(false);
       }
@@ -221,15 +245,31 @@ function App() {
     [disciplinas, state]
   );
 
+  const slotDialog = openSlot && (
+    <OptionalSlotDialog
+      slot={openSlot}
+      label={buildSlotLabels(disciplinas).get(openSlot.id) ?? openSlot.nome}
+      catalog={catalog}
+      takenIds={collectTakenIds(disciplinas, openSlot.id)}
+      state={state}
+      dispatch={dispatch}
+      onClose={() => setOpenSlotId(null)}
+    />
+  );
+
   return (
     <AppLayout
       main={
         selectedFlowCode ? (
+          <>
+          {slotDialog}
           <CourseDiagram
             state={state}
             dispatch={dispatch}
             disciplinas={disciplinas}
+            onOpenSlot={setOpenSlotId}
           />
+          </>
         ) : (
           <div className="theme-bg h-full w-full flex items-center justify-center p-6">
             <div className="theme-panel max-w-xl w-full rounded-xl p-6">
@@ -260,6 +300,9 @@ function App() {
           total={disciplinas.length}
           disciplinas={disciplinas}
           state={state}
+          optionalSlots={optionalSlots}
+          canEditOptionalSlots={status === "authenticated"}
+          onSavedOptionalSlots={setOptionalSlots}
           onChangeOffset={(value) =>
             dispatch({
               type: "SET_PERIODO_OFFSET",

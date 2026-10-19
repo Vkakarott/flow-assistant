@@ -7,6 +7,7 @@ import {
     getDiagramSize
 } from "../../core/diagram/layout";
 import { buildConnections } from "../../core/diagram/connections";
+import { buildSlotLabels } from "../../core/optional-slots";
 import { calcularStatus } from "../../core/status";
 import { DisciplineCard } from "./DisciplineCard";
 import { PrerequisiteLine } from "../../components/diagram/PrerequisiteLine";
@@ -19,6 +20,7 @@ interface CourseDiagramProps {
     state: AcademicState;
     dispatch: React.Dispatch<AcademicAction>;
     disciplinas: Disciplina[];
+    onOpenSlot: (slotId: number) => void;
 }
 
 function nextActionByStatus(status: DisciplinaStatus, id: number): AcademicAction | null {
@@ -40,8 +42,10 @@ function nextActionByStatus(status: DisciplinaStatus, id: number): AcademicActio
 export function CourseDiagram({
     state,
     dispatch,
-    disciplinas
+    disciplinas,
+    onOpenSlot
 }: CourseDiagramProps) {
+    const slotLabels = buildSlotLabels(disciplinas);
     const nodes = buildLayout(disciplinas);
     const connections = buildConnections(nodes);
     const { width, height } = getDiagramSize(nodes);
@@ -127,13 +131,18 @@ export function CourseDiagram({
                 {nodes.map(node => {
                     const status = calcularStatus(node, state);
                     const action = nextActionByStatus(status, node.id);
+                    const handleClick = () => {
+                        if (node.optionalSlot) onOpenSlot(node.id);
+                        else if (action) dispatch(action);
+                    };
 
                     return (
                         <DisciplineCard
                             key={node.id}
                             node={node}
                             status={status}
-                            onClick={() => action && dispatch(action)}
+                            label={slotLabels.get(node.id)}
+                            onClick={handleClick}
                         />
                     );
                 })}

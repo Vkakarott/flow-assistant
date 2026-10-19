@@ -2,6 +2,7 @@ import type { AcademicState } from "../../core/state";
 import type { Disciplina } from "../../core/types";
 import { PeriodoControl } from "./PeriodoControl";
 import { AuthCard } from "./AuthCard";
+import { OptionalSlotsPanel } from "./OptionalSlotsPanel";
 import { CourseSimulationPanel } from "./CourseSimulationPanel";
 import { useState } from "react";
 
@@ -22,6 +23,9 @@ interface SidebarProps {
     onChangeOffset: (value: number) => void;
     disciplinas: Disciplina[];
     state: AcademicState;
+    optionalSlots: number | null;
+    canEditOptionalSlots: boolean;
+    onSavedOptionalSlots: (value: number) => void;
 }
 
 export function Sidebar({
@@ -40,7 +44,10 @@ export function Sidebar({
     total,
     onChangeOffset,
     disciplinas,
-    state
+    state,
+    optionalSlots,
+    canEditOptionalSlots,
+    onSavedOptionalSlots
 }: SidebarProps) {
     const [isHelpOpen, setIsHelpOpen] = useState(false);
     const panelClass = "rounded-lg border border-white/10 bg-black/35 p-3";
@@ -81,6 +88,15 @@ export function Sidebar({
                 offset={offset}
                 onChange={onChangeOffset}
             />
+
+            {optionalSlots !== null && canEditOptionalSlots && selectedFlowCode && (
+                <OptionalSlotsPanel
+                    key={`${selectedFlowCode}:${optionalSlots}`}
+                    flowCode={selectedFlowCode}
+                    optionalSlots={optionalSlots}
+                    onSaved={onSavedOptionalSlots}
+                />
+            )}
 
             <CourseSimulationPanel
                 disciplinas={disciplinas}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildPlannerData, buildSlotPositions, isSlotId } from "./optional-slots";
+import { buildPlannerData, buildSlotLabels, buildSlotPositions, isSlotId } from "./optional-slots";
 import { buildSimulationPlan } from "./simulation";
 import type { Disciplina } from "./types";
 
@@ -151,5 +151,15 @@ describe("buildPlannerData", () => {
     const planner = buildPlannerData(items, 2, { "-1": 10, "-2": 11 });
     const plan = buildSimulationPlan(planner.disciplinas, state, 1, 2);
     assert.equal(plan.feasible, false);
+  });
+});
+
+describe("buildSlotLabels", () => {
+  it("matches the labels of the empty slot cards", () => {
+    const { disciplinas } = buildPlannerData([item(1, "obrigatoria", 3), item(10, "optativa", 0)], 3, { "-1": 10 });
+    const labels = buildSlotLabels(disciplinas);
+    const expected = buildSlotPositions(3, 3);
+    for (const slot of expected) assert.equal(labels.get(slot.id), slot.nome);
+    assert.equal(labels.size, 3);
   });
 });

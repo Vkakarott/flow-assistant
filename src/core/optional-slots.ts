@@ -48,6 +48,16 @@ export function buildSlotPositions(count: number, lastPeriod: number): SlotPosit
     .map((slot, index) => ({ ...slot, nome: `Optativa ${toRoman(index + 1)}` }));
 }
 
+/** Maps each slot card id to its display label ("Optativa I"), numbered in display order. */
+export function buildSlotLabels(items: Disciplina[]): Map<number, string> {
+  const labels = new Map<number, string>();
+  items
+    .filter((item) => isSlotId(item.id))
+    .sort(compareDisplayOrder)
+    .forEach((slot, index) => labels.set(slot.id, `Optativa ${toRoman(index + 1)}`));
+  return labels;
+}
+
 /** Resolves each slot's chosen optativa; unknown or already-used choices leave the slot empty. */
 function resolveChoices(
   slots: SlotPosition[],

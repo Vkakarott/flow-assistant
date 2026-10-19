@@ -1,13 +1,16 @@
 import { load } from "cheerio";
 import {
+  parseComponentCode,
   parseComponentRequirements,
   parseCourses,
   parseCurricula,
   parseCurriculum
 } from "./parser";
+import { withRetry } from "./retry";
 import type {
   SigaaCourse,
   SigaaCurriculum,
+  SigaaCurriculumItem,
   SigaaCurriculumSnapshot
 } from "./types";
 
@@ -16,6 +19,7 @@ const BASE_URL = `${ORIGIN}/sigaa`;
 const INSTITUTION_CODE = "ufg";
 const MAX_RESPONSE_BYTES = 6 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 25_000;
+const DETAIL_RETRY = { attempts: 4, baseDelayMs: 500 };
 
 function decodeHtml(bytes: ArrayBuffer, contentType: string): string {
   const charset = contentType.match(/charset\s*=\s*["']?([^;"']+)/i)?.[1]?.trim() ?? "utf-8";
@@ -98,48 +102,45 @@ export async function getUfgCurricula(courseId: string): Promise<SigaaCurriculum
   return parseCurricula(html, INSTITUTION_CODE, courseId, courseName, ORIGIN);
 }
 
+async function requestComponentDetail(
+  item: SigaaCurriculumItem,
+  referer: string
+): Promise<string> {
+  const html = await requestHtml(item.detailAction, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+      Referer: referer
+    },
+    body: new URLSearchParams({ ...item.detailFormFields, ...item.detailFields })
+  });
+  const pageCode = parseComponentCode(html);
+  if (pageCode !== item.code) {
+    throw new Error(`o SIGAA devolveu o detalhe de ${pageCode ?? "outro componente"}`);
+  }
+  return html;
+}
+
+// Detail postbacks share one JSF session, whose selected component is
+// server-side state: concurrent requests get each other's pages, so they run
+// one at a time.
 async function loadRequirementDetails(
   snapshot: SigaaCurriculumSnapshot
 ): Promise<void> {
   const items = snapshot.items;
-  const concurrency = 5;
-  let nextIndex = 0;
-  const worker = async () => {
-    while (nextIndex < items.length) {
-      const item = items[nextIndex++];
-      const body = new URLSearchParams({
-        ...item.detailFormFields,
-        ...item.detailFields
-      });
-      try {
-        let detailHtml = "";
-        for (let attempt = 0; attempt < 2; attempt += 1) {
-          try {
-            detailHtml = await requestHtml(item.detailAction, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-                Referer: snapshot.curriculum.url
-              },
-              body
-            });
-            break;
-          } catch (error) {
-            const timedOut = error instanceof Error && error.name === "TimeoutError";
-            if (!timedOut || attempt === 1) throw error;
-            await new Promise((resolve) => setTimeout(resolve, 350));
-          }
-        }
-        item.requirements = parseComponentRequirements(detailHtml, snapshot.curriculum.code);
-      } catch (error) {
-        snapshot.warnings.push(
-          `${item.code}: não foi possível ler os requisitos públicos (${error instanceof Error ? error.message : "erro de rede"}).`
-        );
-      }
+  for (const item of items) {
+    try {
+      const detailHtml = await withRetry(
+        () => requestComponentDetail(item, snapshot.curriculum.url),
+        DETAIL_RETRY
+      );
+      item.requirements = parseComponentRequirements(detailHtml, snapshot.curriculum.code);
+    } catch (error) {
+      snapshot.warnings.push(
+        `${item.code}: não foi possível ler os requisitos públicos (${error instanceof Error ? error.message : "erro de rede"}).`
+      );
     }
-  };
-
-  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
+  }
 
   const codes = new Set(items.map((item) => item.code));
   for (const item of items) {

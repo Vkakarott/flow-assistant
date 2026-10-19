@@ -202,6 +202,15 @@ export function parseCurriculum(
   };
 }
 
+export function parseComponentCode(html: string): string | null {
+  const $ = load(html);
+  const label = $("th").filter((_, node) =>
+    normalizeText($(node).text()).toLocaleLowerCase("pt-BR") === "código:"
+  ).first();
+  const code = normalizeText(label.next("td").text()).toUpperCase();
+  return code || null;
+}
+
 export function parseComponentRequirements(
   html: string,
   curriculumCode: string

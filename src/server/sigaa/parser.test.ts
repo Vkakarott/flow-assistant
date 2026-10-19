@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
 import {
+  parseComponentCode,
   parseComponentRequirements,
   parseCourses,
   parseCurricula,
@@ -70,5 +71,12 @@ describe("SIGAA HTML parser", () => {
       { kind: "prerequisite", codes: ["INF0446"], sourceText: "INF0446" },
       { kind: "equivalence", codes: ["INF0439"], sourceText: "INF0439" }
     ]);
+  });
+
+  it("identifies which component a detail page describes", async () => {
+    const html = await fixture("component-detail.html");
+
+    assert.equal(parseComponentCode(html), "INF0447");
+    assert.equal(parseComponentCode("<table><tr><th>Nome:</th><td>X</td></tr></table>"), null);
   });
 });

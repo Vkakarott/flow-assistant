@@ -37,12 +37,20 @@ interface CurriculumPreview {
   warnings: string[];
 }
 
+function parseSlotsInput(value: string): number | null {
+  if (!/^\d+$/.test(value.trim())) return null;
+  const parsed = Number(value);
+  return parsed >= 0 && parsed <= 20 ? parsed : null;
+}
+
 export function NewMatrixForm() {
   const [courses, setCourses] = useState<SigaaCourse[]>([]);
   const [curricula, setCurricula] = useState<SigaaCurriculum[]>([]);
   const [courseId, setCourseId] = useState("");
   const [curriculumId, setCurriculumId] = useState("");
   const [preview, setPreview] = useState<CurriculumPreview | null>(null);
+  const [pppUrl, setPppUrl] = useState("");
+  const [optionalSlotsInput, setOptionalSlotsInput] = useState("");
   const [isLoadingCourses, setIsLoadingCourses] = useState(true);
   const [isLoadingCurricula, setIsLoadingCurricula] = useState(false);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
@@ -73,6 +81,7 @@ export function NewMatrixForm() {
     setCurricula([]);
     setCurriculumId("");
     setPreview(null);
+    setOptionalSlotsInput("");
     setMessage(null);
     setError(null);
     if (!nextCourseId) return;
@@ -96,6 +105,7 @@ export function NewMatrixForm() {
   async function selectCurriculum(nextCurriculumId: string) {
     setCurriculumId(nextCurriculumId);
     setPreview(null);
+    setOptionalSlotsInput("");
     setMessage(null);
     setError(null);
     if (!nextCurriculumId || !courseId) return;
@@ -108,9 +118,16 @@ export function NewMatrixForm() {
         curriculumId: nextCurriculumId
       });
       const response = await fetch(`/api/sigaa-import?${query}`, { cache: "no-store" });
-      const data = (await response.json()) as { snapshot?: CurriculumPreview; error?: string };
+      const data = (await response.json()) as {
+        snapshot?: CurriculumPreview;
+        savedOptionalSlots?: number | null;
+        pppUrl?: string;
+        error?: string;
+      };
       if (!response.ok) throw new Error(data.error ?? "Não foi possível preparar a prévia.");
       setPreview(data.snapshot ?? null);
+      setPppUrl(data.pppUrl ?? "");
+      setOptionalSlotsInput(data.savedOptionalSlots != null ? String(data.savedOptionalSlots) : "");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Falha ao preparar a prévia.");
     } finally {
@@ -126,7 +143,7 @@ export function NewMatrixForm() {
       const response = await fetch("/api/sigaa-import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ institution: "ufg", courseId, curriculumId })
+        body: JSON.stringify({ institution: "ufg", courseId, curriculumId, optionalSlots })
       });
       const data = (await response.json()) as {
         ok?: boolean;
@@ -146,6 +163,7 @@ export function NewMatrixForm() {
     }
   }
 
+  const optionalSlots = parseSlotsInput(optionalSlotsInput);
   const inputClass = "theme-input w-full rounded-md px-3 py-2 text-sm text-slate-100 outline-none focus:border-white/30 disabled:opacity-60";
   const selectedCourse = courses.find((course) => course.id === courseId);
   const hasIncompleteCollection = preview?.warnings.some((warning) =>
@@ -271,10 +289,33 @@ export function NewMatrixForm() {
             </p>
           )}
 
+          <div className="space-y-1">
+            <label htmlFor="optional-slots" className="text-sm text-slate-300">Quantas optativas o curso exige?</label>
+            <input
+              id="optional-slots"
+              type="number"
+              min={0}
+              max={20}
+              step={1}
+              required
+              className={`${inputClass} sm:w-40`}
+              value={optionalSlotsInput}
+              onChange={(event) => setOptionalSlotsInput(event.target.value)}
+            />
+            <p className="text-xs text-slate-400">
+              O SIGAA não informa esse número. Consulte o PPC do curso.{" "}
+              {pppUrl && (
+                <a href={pppUrl} target="_blank" rel="noreferrer" className="underline hover:text-slate-200">
+                  Projeto Pedagógico no SIGAA (pode estar desatualizado)
+                </a>
+              )}
+            </p>
+          </div>
+
           <button
             type="button"
             onClick={() => void importCurriculum()}
-            disabled={isImporting || preview.items.length === 0 || hasIncompleteCollection}
+            disabled={isImporting || optionalSlots === null || preview.items.length === 0 || hasIncompleteCollection}
             className="rounded-md border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium text-slate-100 hover:bg-white/10 disabled:opacity-60"
           >
             {isImporting ? "Importando matriz..." : "Importar esta matriz"}

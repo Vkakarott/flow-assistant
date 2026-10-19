@@ -6,7 +6,13 @@ import {
   getUfgCurricula,
   getUfgCurriculumSnapshot
 } from "../../../src/server/sigaa/ufg";
-import { publishSigaaCurriculum, validateSnapshot } from "../../../src/server/sigaa/import-flow";
+import {
+  makeFlowCode,
+  publishSigaaCurriculum,
+  validateSnapshot
+} from "../../../src/server/sigaa/import-flow";
+import { getFlowOptionalSlots } from "../../../src/server/flow";
+import type { SigaaCourse } from "../../../src/server/sigaa/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -27,6 +33,37 @@ async function getCourseAndCurriculum(courseId: string, curriculumId: string) {
     : null;
   if (!course || !curriculum) return null;
   return { course, curriculum };
+}
+
+const MAX_OPTIONAL_SLOTS = 20;
+
+function buildPppUrl(courseId: string): string {
+  return `https://sigaa.sistemas.ufg.br/sigaa/public/curso/ppp.jsf?lc=pt_BR&id=${courseId}`;
+}
+
+function parseOptionalSlots(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isInteger(value)) return null;
+  return value >= 0 && value <= MAX_OPTIONAL_SLOTS ? value : null;
+}
+
+async function buildPreviewResponse(
+  course: SigaaCourse,
+  curriculum: Parameters<typeof getUfgCurriculumSnapshot>[0]
+) {
+  const snapshot = await getUfgCurriculumSnapshot(curriculum, true);
+  const items = snapshot.items.map(({ code, name, period, hours, type, requirements }) => ({
+    code,
+    name,
+    period,
+    hours,
+    type,
+    requirements
+  }));
+  const savedOptionalSlots = await getFlowOptionalSlots(makeFlowCode(course, curriculum.id));
+  return NextResponse.json(
+    { snapshot: { ...snapshot, items }, savedOptionalSlots, pppUrl: buildPppUrl(course.id) },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 function errorResponse(error: unknown) {
@@ -69,19 +106,7 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: "Curso ou matriz não encontrados no SIGAA." }, { status: 404 });
       }
 
-      const snapshot = await getUfgCurriculumSnapshot(selected.curriculum, true);
-      const items = snapshot.items.map(({ code, name, period, hours, type, requirements }) => ({
-        code,
-        name,
-        period,
-        hours,
-        type,
-        requirements
-      }));
-      return NextResponse.json(
-        { snapshot: { ...snapshot, items } },
-        { headers: { "Cache-Control": "no-store" } }
-      );
+      return await buildPreviewResponse(selected.course, selected.curriculum);
     }
 
     return NextResponse.json({ error: "Tipo de consulta inválido." }, { status: 400 });
@@ -98,7 +123,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Banco de dados não configurado." }, { status: 503 });
   }
 
-  let payload: { institution?: string; courseId?: string; curriculumId?: string };
+  let payload: { institution?: string; courseId?: string; curriculumId?: string; optionalSlots?: unknown };
   try {
     payload = (await request.json()) as typeof payload;
   } catch {
@@ -112,6 +137,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Selecione uma instituição, curso e matriz válidos." }, { status: 400 });
   }
 
+  const optionalSlots = parseOptionalSlots(payload.optionalSlots);
+  if (optionalSlots === null) {
+    return NextResponse.json({ error: "Informe quantas optativas o curso exige (0 a 20)." }, { status: 400 });
+  }
+
   try {
     const selected = await getCourseAndCurriculum(courseId, curriculumId);
     if (!selected) {
@@ -123,7 +153,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: structuralErrors.join(" "), warnings: snapshot.warnings }, { status: 422 });
     }
 
-    const imported = await publishSigaaCurriculum(selected.course, snapshot);
+    const imported = await publishSigaaCurriculum(selected.course, snapshot, optionalSlots);
     return NextResponse.json({ ok: true, ...imported, warnings: snapshot.warnings });
   } catch (error) {
     return errorResponse(error);

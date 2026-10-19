@@ -65,7 +65,8 @@ export function validateSnapshot(snapshot: SigaaCurriculumSnapshot): string[] {
 
 export async function publishSigaaCurriculum(
   course: SigaaCourse,
-  snapshot: SigaaCurriculumSnapshot
+  snapshot: SigaaCurriculumSnapshot,
+  optionalSlots: number
 ) {
   const flowCode = makeFlowCode(course, snapshot.curriculum.id);
   const displayName = `${course.name} · ${snapshot.curriculum.code}`;
@@ -113,6 +114,7 @@ export async function publishSigaaCurriculum(
         curriculumCode: snapshot.curriculum.code,
         sourceUrl: snapshot.curriculum.url,
         sourceChecksum,
+        optionalSlots,
         fetchedAt: new Date()
       },
       create: {
@@ -125,7 +127,8 @@ export async function publishSigaaCurriculum(
         curriculumExternalId: snapshot.curriculum.id,
         curriculumCode: snapshot.curriculum.code,
         sourceUrl: snapshot.curriculum.url,
-        sourceChecksum
+        sourceChecksum,
+        optionalSlots
       }
     });
 

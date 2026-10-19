@@ -1,7 +1,43 @@
 import { createHash } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../../lib/prisma";
+import { buildFlowItemRows, type FlowItemRow } from "./flow-rows";
 import type { SigaaCourse, SigaaCurriculumSnapshot } from "./types";
+
+// The database is remote (~800ms per round trip), so the publish transaction
+// keeps its query count constant and gets headroom over Prisma's 5s default.
+const PUBLISH_TRANSACTION = { maxWait: 10_000, timeout: 30_000 };
+
+async function upsertFlowItems(
+  tx: Prisma.TransactionClient,
+  flowCode: string,
+  rows: FlowItemRow[]
+): Promise<void> {
+  const values = rows.map((row) => Prisma.sql`(
+    ${flowCode}, ${row.id}, ${row.externalCode}, ${JSON.stringify(row.externalRequirements)}::jsonb,
+    true, ${row.nome}, ${row.periodoIdeal}, ${row.preRequisitos}::int[],
+    ${row.cargaHoraria}, ${row.creditos}, ${row.tipo}, NOW()
+  )`);
+  await tx.$executeRaw`
+    INSERT INTO "flow_items" (
+      "flow_code", "id", "external_code", "external_requirements",
+      "active", "nome", "periodo_ideal", "pre_requisitos",
+      "carga_horaria", "creditos", "tipo", "updated_at"
+    )
+    VALUES ${Prisma.join(values)}
+    ON CONFLICT ("flow_code", "id") DO UPDATE SET
+      "external_code" = EXCLUDED."external_code",
+      "external_requirements" = EXCLUDED."external_requirements",
+      "active" = true,
+      "nome" = EXCLUDED."nome",
+      "periodo_ideal" = EXCLUDED."periodo_ideal",
+      "pre_requisitos" = EXCLUDED."pre_requisitos",
+      "carga_horaria" = EXCLUDED."carga_horaria",
+      "creditos" = EXCLUDED."creditos",
+      "tipo" = EXCLUDED."tipo",
+      "updated_at" = NOW()
+  `;
+}
 
 export function makeFlowCode(course: SigaaCourse, curriculumId: string): string {
   return `sigaa-${course.institution}-${course.id}-${curriculumId}`;
@@ -54,47 +90,7 @@ export async function publishSigaaCurriculum(
       where: { flowCode },
       select: { id: true, externalCode: true }
     });
-    const idByCode = new Map(
-      existing
-        .filter((item): item is typeof item & { externalCode: string } => Boolean(item.externalCode))
-        .map((item) => [item.externalCode, item.id])
-    );
-    let nextId = Math.max(0, ...existing.map((item) => item.id)) + 1;
-    for (const item of snapshot.items) {
-      if (!idByCode.has(item.code)) idByCode.set(item.code, nextId++);
-    }
-
-    for (const item of snapshot.items) {
-      const id = idByCode.get(item.code);
-      if (id === undefined) throw new Error(`Não foi possível atribuir ID para ${item.code}.`);
-
-      const preRequisitos = Array.from(
-        new Set(
-          item.requirements
-            .filter((requirement) => requirement.kind === "prerequisite" && requirement.codes.length === 1)
-            .map((requirement) => idByCode.get(requirement.codes[0]))
-            .filter((value): value is number => value !== undefined)
-        )
-      );
-      const externalRequirements = item.requirements as unknown as Prisma.InputJsonValue;
-      const data = {
-        nome: item.name,
-        periodoIdeal: item.period,
-        preRequisitos,
-        cargaHoraria: item.hours,
-        creditos: Math.floor(item.hours / 16),
-        tipo: item.type,
-        externalCode: item.code,
-        externalRequirements,
-        active: true
-      };
-
-      await tx.flowItem.upsert({
-        where: { flowCode_id: { flowCode, id } },
-        update: data,
-        create: { flowCode, id, ...data }
-      });
-    }
+    await upsertFlowItems(tx, flowCode, buildFlowItemRows(snapshot.items, existing));
 
     const activeCodes = snapshot.items.map((item) => item.code);
     await tx.flowItem.updateMany({
@@ -134,7 +130,7 @@ export async function publishSigaaCurriculum(
     });
 
     return { inserted: snapshot.items.length };
-  });
+  }, PUBLISH_TRANSACTION);
 
   return { flowCode, displayName, ...imported };
 }

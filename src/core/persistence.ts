@@ -12,7 +12,7 @@ function isNumberArray(value: unknown): value is number[] {
     return Array.isArray(value) && value.every(item => typeof item === "number");
 }
 
-function isNumberRecord(value: unknown): value is Record<string, number> {
+export function isNumberRecord(value: unknown): value is Record<string, number> {
     return (
         typeof value === "object" &&
         value !== null &&

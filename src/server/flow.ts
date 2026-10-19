@@ -80,3 +80,19 @@ export async function getUserFlowCodes(userIdentifier: string): Promise<string[]
     return [];
   }
 }
+
+export async function getFlowOptionalSlots(flowCode: string): Promise<number | null> {
+  if (!process.env.DATABASE_URL || !flowCode) {
+    return null;
+  }
+
+  try {
+    const row = await prisma.flowCatalog.findUnique({
+      where: { flowCode },
+      select: { optionalSlots: true }
+    });
+    return row?.optionalSlots ?? null;
+  } catch {
+    return null;
+  }
+}

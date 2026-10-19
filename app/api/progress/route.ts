@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../../src/auth/options";
 import type { AcademicState } from "../../../src/core/state";
+import { isNumberRecord } from "../../../src/core/persistence";
 import { initialAcademicState } from "../../../src/core/state";
 import { prisma } from "../../../src/lib/prisma";
 
@@ -11,6 +12,7 @@ function toAcademicState(row: {
   periodoOffset: number;
   concluidas: number[];
   cursando: number[];
+  optativas: unknown;
 }): AcademicState {
   return {
     ingresso: {
@@ -20,7 +22,7 @@ function toAcademicState(row: {
     periodoOffset: row.periodoOffset,
     concluidas: row.concluidas ?? [],
     cursando: row.cursando ?? [],
-    optativas: {}
+    optativas: isNumberRecord(row.optativas) ? row.optativas : {}
   };
 }
 
@@ -97,7 +99,8 @@ export async function PUT(request: Request) {
         ingressoSemestre: state.ingresso.semestre,
         periodoOffset: state.periodoOffset,
         concluidas: state.concluidas,
-        cursando: state.cursando
+        cursando: state.cursando,
+        optativas: isNumberRecord(state.optativas) ? state.optativas : {}
       },
       create: {
         userIdentifier,
@@ -106,7 +109,8 @@ export async function PUT(request: Request) {
         ingressoSemestre: state.ingresso.semestre,
         periodoOffset: state.periodoOffset,
         concluidas: state.concluidas,
-        cursando: state.cursando
+        cursando: state.cursando,
+        optativas: isNumberRecord(state.optativas) ? state.optativas : {}
       }
     });
   } catch (error) {

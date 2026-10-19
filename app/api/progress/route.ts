@@ -19,7 +19,8 @@ function toAcademicState(row: {
     },
     periodoOffset: row.periodoOffset,
     concluidas: row.concluidas ?? [],
-    cursando: row.cursando ?? []
+    cursando: row.cursando ?? [],
+    optativas: {}
   };
 }
 

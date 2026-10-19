@@ -10,7 +10,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx --test src/server/sigaa/parser.test.ts src/server/sigaa/retry.test.ts src/server/sigaa/flow-rows.test.ts src/core/optional-slots.test.ts",
+    "test": "tsx --test src/server/sigaa/parser.test.ts src/server/sigaa/retry.test.ts src/server/sigaa/flow-rows.test.ts src/core/optional-slots.test.ts src/core/state.test.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "prisma:generate": "prisma generate",

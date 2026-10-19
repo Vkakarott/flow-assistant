@@ -12,6 +12,15 @@ function isNumberArray(value: unknown): value is number[] {
     return Array.isArray(value) && value.every(item => typeof item === "number");
 }
 
+function isNumberRecord(value: unknown): value is Record<string, number> {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        !Array.isArray(value) &&
+        Object.values(value).every(item => typeof item === "number")
+    );
+}
+
 export function loadAcademicState(scope?: string): AcademicState | null {
     if (typeof window === "undefined") {
         return null;
@@ -32,7 +41,8 @@ export function loadAcademicState(scope?: string): AcademicState | null {
             (parsed.ingresso.semestre !== 1 && parsed.ingresso.semestre !== 2) ||
             typeof parsed.periodoOffset !== "number" ||
             !isNumberArray(parsed.concluidas) ||
-            !isNumberArray(parsed.cursando)
+            !isNumberArray(parsed.cursando) ||
+            (parsed.optativas !== undefined && !isNumberRecord(parsed.optativas))
         ) {
             return null;
         }

@@ -25,10 +25,10 @@ Substituir o JSON mantido manualmente como fonte das matrizes por uma integraç�
 - `FlowCatalog` guarda instituição, curso, versão, URL de origem, checksum e data de coleta.
 - `FlowItem` guarda o código SIGAA e os requisitos externos. IDs numéricos locais são mantidos estáveis pelo código SIGAA ao reimportar a mesma versão.
 - Os scripts de seed por JSON e o `POST /api/flows` foram removidos.
-- Progresso antigo continua guardado no fluxo antigo. A correspondência e migração automática desse progresso para as novas matrizes ainda precisa de um mapa validado.
+- Progresso das matrizes legadas (`cc-2017`, `cc-2024`) não será migrado. Os dados continuam no banco, sem correspondência com as matrizes SIGAA; o progresso recomeça na matriz importada.
 - Expressões com vários códigos são preservadas e avisadas na prévia; arestas só são criadas automaticamente quando a relação é inequívoca.
 - A importação transacional bloqueia snapshots com itens ilegíveis, sem link de detalhe ou com falha ao consultar requisitos. Avisos de relações externas ou ambíguas permanecem revisáveis.
-- A entrega atual cobre catálogo e matrizes públicas de graduação da UFG; a arquitetura de conectores para outras instâncias SIGAA, histórico de revisões e migração assistida do progresso legado permanecem como próximas etapas.
+- A entrega atual cobre catálogo e matrizes públicas de graduação da UFG; a arquitetura de conectores para outras instâncias SIGAA, e histórico de revisões permanecem como próximas etapas.
 
 ## Decisões de produto e arquitetura
 
@@ -49,7 +49,7 @@ Substituir o JSON mantido manualmente como fonte das matrizes por uma integraç�
 - `CurriculumPrerequisite`: relação entre componente e pré-requisito, incluindo tipo (pré-requisito ou co-requisito) e expressão/alternativas quando o SIGAA as expuser.
 - Identificadores internos podem continuar numéricos para compatibilidade; códigos externos são únicos dentro da instituição e passam a ser a identidade de integração.
 
-Antes da migração, definir como os IDs numéricos antigos se associam aos códigos SIGAA. Para a matriz existente, gerar um mapa explícito por código/nome revisado e migrar `concluidas` e `cursando` tanto no banco quanto no `localStorage`. Não presumir que IDs antigos correspondem à ordem da matriz.
+Decisão (2026-10-19): o progresso das matrizes legadas não será migrado. Não há mapa de IDs antigos para códigos SIGAA; `concluidas` e `cursando` antigos permanecem associados ao fluxo legado.
 
 ## Fluxo de importação
 
@@ -77,7 +77,7 @@ Antes da migração, definir como os IDs numéricos antigos se associam aos cód
 
 - Introduzir códigos externos e entidades de curso/matriz/componente.
 - Atualizar leitura do diagrama para converter o domínio canônico em `Disciplina`.
-- Preservar dados e progresso legados com migração de IDs mapeada e reversível.
+- Manter dados legados intactos, sem migrar progresso para as matrizes SIGAA.
 - Tratar expressões de pré-requisitos sem achatá-las incorretamente em uma lista simples; definir compatibilidade do motor do grafo para alternativas e co-requisitos.
 
 **Saída:** o planejador funciona a partir do novo domínio, ainda que alimentado por fixture durante o desenvolvimento.
@@ -117,7 +117,7 @@ Antes da migração, definir como os IDs numéricos antigos se associam aos cód
 - Pré-requisitos são associados por código; alternativas e co-requisitos mantêm sua semântica ou aparecem como não suportados na prévia, sem inventar relações.
 - Uma coleta incompleta ou incompatível não substitui a matriz ativa.
 - Reimportar uma matriz cria uma revisão auditável e não duplica itens.
-- Progresso existente é preservado por código SIGAA validado; itens sem correspondência são apresentados para resolução, nunca descartados silenciosamente.
+- Progresso em matrizes SIGAA é preservado entre reimportações da mesma versão (IDs estáveis por código SIGAA).
 - O planejador e o diagrama continuam consumindo um domínio interno estável, sem depender de HTML do SIGAA.
 
 ## Riscos e respostas
@@ -125,7 +125,7 @@ Antes da migração, definir como os IDs numéricos antigos se associam aos cód
 - **HTML/JSF muda:** fixtures de regressão, parser versionado por instância, validação estrita e publicação por revisão.
 - **Pré-requisito não consta no detalhe:** não inferir pela ordem dos períodos; manter a aresta ausente e reportar cobertura incompleta.
 - **Regras com grupos/alternativas:** modelar expressão de requisito antes de adaptá-la ao motor; evitar tratar uma alternativa como se todas fossem obrigatórias.
-- **IDs antigos não são estáveis:** migração por código oficial e revisão manual dos casos sem correspondência.
+- **IDs antigos não são estáveis:** progresso legado não é migrado; matrizes SIGAA usam o código oficial como identidade.
 - **Instâncias variam:** configuração e adaptadores isolados; primeira entrega limitada a UFG sem acoplar o modelo à UFG.
 - **Disponibilidade/limites do SIGAA:** cachear consultas, usar timeout e backoff, e nunca depender de scraping ao abrir o diagrama.
 

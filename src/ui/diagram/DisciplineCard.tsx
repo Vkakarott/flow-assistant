@@ -73,7 +73,8 @@ export function DisciplineCard({ node, status, label, onClick }: Props) {
 
     const lineHeight = 14;
     const totalTextHeight = lines.length * lineHeight;
-    const startY = node.y + CARD_HEIGHT / 2 - totalTextHeight / 2 + lineHeight - 2;
+    const captionBand = showCaption ? 12 : 0;
+    const startY = node.y + (CARD_HEIGHT - captionBand) / 2 - totalTextHeight / 2 + lineHeight - 2;
     const clickable = isSlot || status !== "bloqueada";
     return (
         <g

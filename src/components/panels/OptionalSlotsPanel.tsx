@@ -30,8 +30,8 @@ export function OptionalSlotsPanel({ flowCode, optionalSlots, onSaved }: Optiona
 
     const handleSave = async (): Promise<void> => {
         const value = Number(draft);
-        if (!Number.isInteger(value) || value < 0) {
-            setError("Informe um número inteiro não negativo.");
+        if (draft.trim() === "" || !Number.isInteger(value) || value < 0 || value > 20) {
+            setError("Informe um número de optativas entre 0 e 20.");
             return;
         }
         setIsSaving(true);

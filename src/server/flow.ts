@@ -23,7 +23,8 @@ export async function getFlowItems(flowCode: string): Promise<Disciplina[]> {
       preRequisitos: item.preRequisitos ?? [],
       cargaHoraria: item.cargaHoraria,
       creditos: item.creditos,
-      tipo: item.tipo as "obrigatoria" | "optativa"
+      tipo: item.tipo as "obrigatoria" | "optativa",
+      ...(item.externalCode ? { codigo: item.externalCode } : {})
     }));
   } catch {
     return [];
@@ -81,17 +82,23 @@ export async function getUserFlowCodes(userIdentifier: string): Promise<string[]
   }
 }
 
-export async function getFlowOptionalSlots(flowCode: string): Promise<number | null> {
+/** Reads the slot count; null means the flow uses the legacy catalog. Throws when the lookup fails. */
+export async function getFlowOptionalSlotsOrThrow(flowCode: string): Promise<number | null> {
   if (!process.env.DATABASE_URL || !flowCode) {
     return null;
   }
 
+  const row = await prisma.flowCatalog.findUnique({
+    where: { flowCode },
+    select: { optionalSlots: true }
+  });
+  return row?.optionalSlots ?? null;
+}
+
+/** Tolerant variant: a failed lookup yields null. Only for best-effort prefill. */
+export async function getFlowOptionalSlots(flowCode: string): Promise<number | null> {
   try {
-    const row = await prisma.flowCatalog.findUnique({
-      where: { flowCode },
-      select: { optionalSlots: true }
-    });
-    return row?.optionalSlots ?? null;
+    return await getFlowOptionalSlotsOrThrow(flowCode);
   } catch {
     return null;
   }

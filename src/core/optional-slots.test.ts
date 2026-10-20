@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildPlannerData, buildSlotLabels, buildSlotPositions, isSlotId } from "./optional-slots";
+import { buildPlannerData, buildSlotLabels, matchesQuery, buildSlotPositions, isSlotId } from "./optional-slots";
 import { buildSimulationPlan } from "./simulation";
 import type { Disciplina } from "./types";
 
@@ -161,5 +161,28 @@ describe("buildSlotLabels", () => {
     const expected = buildSlotPositions(3, 3);
     for (const slot of expected) assert.equal(labels.get(slot.id), slot.nome);
     assert.equal(labels.size, 3);
+  });
+});
+
+describe("matchesQuery", () => {
+  const item = { nome: "Introdução à COMPUTAÇÃO", codigo: "INF0416" };
+
+  it("matches everything on a blank query", () => {
+    assert.equal(matchesQuery(item, "   "), true);
+  });
+
+  it("matches the SIGAA code case-insensitively", () => {
+    assert.equal(matchesQuery(item, "inf0416"), true);
+    assert.equal(matchesQuery(item, "0416"), true);
+  });
+
+  it("matches the name ignoring case and accents", () => {
+    assert.equal(matchesQuery(item, "computacao"), true);
+    assert.equal(matchesQuery(item, "introducao a"), true);
+  });
+
+  it("does not match unrelated text or items without code", () => {
+    assert.equal(matchesQuery(item, "xyz"), false);
+    assert.equal(matchesQuery({ nome: "Cálculo" }, "undefined"), false);
   });
 });

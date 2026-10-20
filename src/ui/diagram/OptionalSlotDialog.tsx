@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { calcularStatus } from "../../core/status";
 import type { AcademicAction, AcademicState } from "../../core/state";
+import { matchesQuery } from "../../core/optional-slots";
 import type { Disciplina } from "../../core/types";
 
 interface OptionalSlotDialogProps {
@@ -18,12 +19,6 @@ interface OptionalSlotDialogProps {
 
 const actionButtonClass =
     "rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-100 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40";
-
-function matchesQuery(item: Disciplina, query: string): boolean {
-    const needle = query.trim().toLowerCase();
-    if (!needle) return true;
-    return item.nome.toLowerCase().includes(needle) || String(item.id).includes(needle);
-}
 
 function findMissingPrerequisites(
     chosen: Disciplina | undefined,

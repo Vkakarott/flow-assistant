@@ -86,6 +86,9 @@ export async function PUT(request: Request) {
     return NextResponse.json({ ok: false, error: "flowCode is required" }, { status: 400 });
   }
 
+  const optativas = isNumberRecord(state.optativas) ? state.optativas : {};
+  const optativasUpdate = state.optativas === undefined ? {} : { optativas };
+
   try {
     await prisma.userFlowProgress.upsert({
       where: {
@@ -100,7 +103,7 @@ export async function PUT(request: Request) {
         periodoOffset: state.periodoOffset,
         concluidas: state.concluidas,
         cursando: state.cursando,
-        optativas: isNumberRecord(state.optativas) ? state.optativas : {}
+        ...optativasUpdate
       },
       create: {
         userIdentifier,
@@ -110,7 +113,7 @@ export async function PUT(request: Request) {
         periodoOffset: state.periodoOffset,
         concluidas: state.concluidas,
         cursando: state.cursando,
-        optativas: isNumberRecord(state.optativas) ? state.optativas : {}
+        optativas
       }
     });
   } catch (error) {

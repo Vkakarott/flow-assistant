@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
-import { getFlowItems, getFlowOptionalSlots } from "../../../src/server/flow";
+import { getFlowItems, getFlowOptionalSlotsOrThrow } from "../../../src/server/flow";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const flowCode =
     searchParams.get("flow") ?? searchParams.get("curriculum") ?? "";
-  const [disciplinas, optionalSlots] = await Promise.all([
-    getFlowItems(flowCode),
-    getFlowOptionalSlots(flowCode)
-  ]);
+  let optionalSlots: number | null;
+  try {
+    optionalSlots = await getFlowOptionalSlotsOrThrow(flowCode);
+  } catch {
+    return NextResponse.json({ error: "Não foi possível carregar a matriz." }, { status: 500 });
+  }
+  const disciplinas = await getFlowItems(flowCode);
 
   return NextResponse.json({
     flowCode,

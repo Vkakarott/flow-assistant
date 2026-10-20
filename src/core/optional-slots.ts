@@ -133,3 +133,14 @@ export function buildPlannerData(
   const remapped = mandatory.map((item) => remapPrerequisites(item, slotByOptativa, optativaIds));
   return { disciplinas: [...remapped, ...cards], catalog };
 }
+
+function normalizeText(value: string): string {
+  return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+/** Case- and accent-insensitive match of a catalog item against a name or SIGAA code query. */
+export function matchesQuery(item: Pick<Disciplina, "nome" | "codigo">, query: string): boolean {
+  const needle = normalizeText(query.trim());
+  if (!needle) return true;
+  return normalizeText(item.nome).includes(needle) || normalizeText(item.codigo ?? "").includes(needle);
+}

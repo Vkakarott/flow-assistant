@@ -50,6 +50,7 @@ export function OptionalSlotsPanel({ flowCode, optionalSlots, onSaved }: Optiona
                 <input
                     type="number"
                     min={0}
+                    max={20}
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
                     className="w-full rounded-md border border-white/10 bg-black/60 px-2.5 py-1.5 text-sm text-slate-100 outline-none focus:border-white/30"

@@ -6,6 +6,7 @@ import {
   parseCurricula,
   parseCurriculum
 } from "./parser";
+import { isAllRequired } from "./flow-rows";
 import { withRetry } from "./retry";
 import type {
   SigaaCourse,
@@ -151,7 +152,7 @@ async function loadRequirementDetails(
           `${item.code}: requisito(s) fora desta matriz: ${outside.join(", ")}.`
         );
       }
-      if (requirement.codes.length > 1) {
+      if (requirement.codes.length > 1 && !isAllRequired(requirement)) {
         snapshot.warnings.push(
           `${item.code}: a expressão com vários códigos precisa de revisão antes de virar arestas do grafo.`
         );

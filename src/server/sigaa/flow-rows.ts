@@ -33,10 +33,21 @@ function assignIds(
   return idByCode;
 }
 
+// True when the expression only joins its codes with "E", so every code is
+// required; any other token ("OU", unknown words) makes it ambiguous.
+export function isAllRequired(requirement: SigaaRequirement): boolean {
+  const codes = new Set(requirement.codes);
+  return requirement.sourceText
+    .replace(/[()]/g, " ")
+    .split(/\s+/)
+    .filter((token) => token && !codes.has(token.toUpperCase()))
+    .every((token) => token.toUpperCase() === "E");
+}
+
 function mapPrerequisites(item: SigaaCurriculumItem, idByCode: Map<string, number>): number[] {
   const ids = item.requirements
-    .filter((requirement) => requirement.kind === "prerequisite" && requirement.codes.length === 1)
-    .map((requirement) => idByCode.get(requirement.codes[0]))
+    .filter((requirement) => requirement.kind === "prerequisite" && isAllRequired(requirement))
+    .flatMap((requirement) => requirement.codes.map((code) => idByCode.get(code)))
     .filter((value): value is number => value !== undefined);
   return Array.from(new Set(ids));
 }

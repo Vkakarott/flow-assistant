@@ -50,6 +50,30 @@ describe("buildFlowItemRows", () => {
     assert.deepEqual(rows[3].preRequisitos, []);
   });
 
+  it("maps every code of an all-required expression to graph edges", () => {
+    const both = (sourceText: string): SigaaRequirement => ({
+      kind: "prerequisite",
+      codes: ["INF0001", "INF0002"],
+      sourceText
+    });
+    const rows = buildFlowItemRows(
+      [
+        item("INF0001"),
+        item("INF0002"),
+        item("INF0003", [both("( INF0001 E INF0002 )")]),
+        item("INF0004", [both("INF0001 E INF0002")]),
+        item("INF0005", [both("( INF0001 OU INF0002 )")]),
+        item("INF0006", [both("( INF0001 E INF0002 ) OU INF0002")])
+      ],
+      []
+    );
+
+    assert.deepEqual(rows[2].preRequisitos, [1, 2]);
+    assert.deepEqual(rows[3].preRequisitos, [1, 2]);
+    assert.deepEqual(rows[4].preRequisitos, []);
+    assert.deepEqual(rows[5].preRequisitos, []);
+  });
+
   it("derives credits from the workload", () => {
     const [row] = buildFlowItemRows([item("INF0001")], []);
     assert.equal(row.creditos, 4);

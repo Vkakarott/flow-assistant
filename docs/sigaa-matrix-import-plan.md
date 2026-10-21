@@ -26,7 +26,7 @@ Substituir o JSON mantido manualmente como fonte das matrizes por uma integraç�
 - `FlowItem` guarda o código SIGAA e os requisitos externos. IDs numéricos locais são mantidos estáveis pelo código SIGAA ao reimportar a mesma versão.
 - Os scripts de seed por JSON e o `POST /api/flows` foram removidos.
 - Progresso das matrizes legadas (`cc-2017`, `cc-2024`) não será migrado. Os dados continuam no banco, sem correspondência com as matrizes SIGAA; o progresso recomeça na matriz importada.
-- Expressões com vários códigos são preservadas e avisadas na prévia; arestas só são criadas automaticamente quando a relação é inequívoca.
+- Expressões com vários códigos são preservadas. Expressões só com "E" (todos exigidos, ex.: `( INF0333 E INF0409 )`) viram uma aresta por código; expressões com "OU" ou outros termos são avisadas na prévia e não geram arestas.
 - A importação transacional bloqueia snapshots com itens ilegíveis, sem link de detalhe ou com falha ao consultar requisitos. Avisos de relações externas ou ambíguas permanecem revisáveis.
 - Optativas do catálogo SIGAA não entram no diagrama nem na simulação. Cada matriz guarda quantas optativas o curso exige (`flow_catalog.optional_slots`), informado na importação porque o SIGAA não publica esse número; o diagrama mostra cartões "Optativa I… N" que o usuário preenche escolhendo uma optativa do catálogo. Ver `docs/superpowers/specs/2026-10-19-optativas-slots-design.md`.
 - A entrega atual cobre catálogo e matrizes públicas de graduação da UFG; a arquitetura de conectores para outras instâncias SIGAA, e histórico de revisões permanecem como próximas etapas.
